@@ -301,11 +301,15 @@ static android::status_t get_plane_layouts(const private_handle_t *handle, std::
 			int64_t sample_increment_in_bits = format_info.bpp[plane_index];
 			int64_t offset = handle->plane_info[plane_index].offset;
 
-			uint8_t fd_count = get_exynos_fd_count(base_format);
-			if (fd_count != 1) {
-				MALI_GRALLOC_LOGW("Offsets in plane layouts of multi-fd format (0x%" PRIx32 " %" PRIu64
-						") are not reliable. This can lead to image corruption.",
-						base_format, handle->alloc_format);
+			static bool warn_multifd = true;
+			if (warn_multifd) {
+				uint8_t fd_count = get_exynos_fd_count(base_format);
+				if (fd_count != 1) {
+					warn_multifd = false;
+					MALI_GRALLOC_LOGW("Offsets in plane layouts of multi-fd format (0x%" PRIx32 " %" PRIu64
+							") are not reliable. This can lead to image corruption.",
+							base_format, handle->alloc_format);
+				}
 			}
 
 			/* sample increments in bits must be 8 for y plane for lock */
