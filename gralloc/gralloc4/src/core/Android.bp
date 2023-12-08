@@ -124,6 +124,7 @@ arm_gralloc_core_cc_defaults {
         "liblog",
         "libcutils",
         "libutils",
+        "android.hardware.graphics.common@1.2",
     ],
     target: {
         android: {
