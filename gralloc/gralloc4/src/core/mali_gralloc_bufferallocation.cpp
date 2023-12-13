@@ -48,6 +48,7 @@ static FormatManager m_format_manager;
 #define MSCL_ALIGN     128
 #define MSCL_EXT_SIZE  512
 #define EXT_SIZE       256
+#define INVALID_USAGE  (((1LL * 0xFFFE) << 32))
 
 /* Default align values for Exynos */
 #define YUV_BYTE_ALIGN_DEFAULT 16
@@ -583,11 +584,18 @@ static bool validate_size(uint32_t layer_count, uint32_t width, uint32_t height)
 }
 
 static bool validate_descriptor(buffer_descriptor_t * const bufDescriptor) {
+	uint64_t usage = bufDescriptor->producer_usage | bufDescriptor->consumer_usage;
 	if (!log_obsolete_usage_flags(bufDescriptor->producer_usage | bufDescriptor->consumer_usage)) {
 		return false;
 	}
 
-	if (!validate_size(bufDescriptor->layer_count, bufDescriptor->width, bufDescriptor->height)) {
+	if (usage & INVALID_USAGE) {
+		return -EINVAL;
+	}
+
+	// BLOB formats are used for some ML models whose size can be really large (up to 2GB)
+	if (bufDescriptor->hal_format != MALI_GRALLOC_FORMAT_INTERNAL_BLOB &&
+	    !validate_size(bufDescriptor->layer_count, bufDescriptor->width, bufDescriptor->height)) {
 		return false;
 	}
 
