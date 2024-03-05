@@ -2,23 +2,17 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_binary {
-    name: "android.hardware.graphics.allocator-V1-service",
+cc_defaults {
+    name: "allocator_common_defaults",
     proprietary: true,
     relative_install_path: "hw",
     srcs: [
         "service.cpp",
     ],
-    init_rc: [
-        "android.hardware.graphics.allocator-aidl-service.rc",
-    ],
-    vintf_fragments: ["manifest_gralloc_aidl.xml"],
     header_libs: [
         "libgralloc4_headers_exynos",
     ],
     shared_libs: [
-        "android.hardware.graphics.allocator-V1-ndk",
-        "android.hardware.graphics.allocator-aidl-impl",
         "libbinder_ndk",
         "liblog",
         "libutils",
@@ -26,7 +20,46 @@ cc_binary {
     static_libs: [
         "libaidlcommonsupport",
     ],
+}
+
+cc_binary {
+    name: "android.hardware.graphics.allocator-V1-service",
+    defaults: ["allocator_common_defaults"],
+    init_rc: [
+        "android.hardware.graphics.allocator-aidl-service.rc",
+    ],
+    vintf_fragments: [
+        "manifest_gralloc_aidl.xml",
+    ],
+    shared_libs: [
+        "android.hardware.graphics.allocator-V1-ndk",
+        "android.hardware.graphics.allocator-aidl-impl-v1",
+    ],
     required: [
-        "android.hardware.graphics.allocator-aidl-impl",
+        "android.hardware.graphics.allocator-aidl-impl-v1",
+    ],
+    cflags: [
+        "-DGRALLOC_MAPPER_4",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.graphics.allocator-V2-service",
+    defaults: ["allocator_common_defaults"],
+    init_rc: [
+        "android.hardware.graphics.allocator2-aidl-service.rc",
+    ],
+    vintf_fragments: [
+        "manifest_gralloc_aidl2.xml",
+    ],
+    shared_libs: [
+        "android.hardware.graphics.allocator-V2-ndk",
+        "android.hardware.graphics.allocator-aidl-impl-v2",
+    ],
+    required: [
+        "android.hardware.graphics.allocator-aidl-impl-v2",
+    ],
+    cflags: [
+        "-DGRALLOC_MAPPER_5",
     ],
 }

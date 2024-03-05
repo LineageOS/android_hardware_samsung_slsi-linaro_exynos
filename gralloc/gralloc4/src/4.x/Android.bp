@@ -111,7 +111,7 @@ cc_library_shared {
         "hardware/samsung_slsi-linaro/exynos/include",
     ],
     cflags: [
-        "-DGRALLOC_MAPPER_4=1",
+        "-DGRALLOC_MAPPER_4",
     ],
 }
 
