@@ -69,6 +69,9 @@ class GrallocRect {
 #endif // GRALLOC_MAPPER_4 or GRALLOC_MAPPER_5
 };
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wnullability-completeness"
+
 /**
  * Imports a raw buffer handle to create an imported buffer handle for use with
  * the rest of the mapper or with other in-process libraries.
@@ -278,6 +281,10 @@ std::vector<BufferDump> dumpBuffers();
  */
 Error getReservedRegion(buffer_handle_t buffer, void **outReservedRegion, uint64_t &outReservedSize);
 
+int32_t getStandardMetadata(const private_handle_t *handle, StandardMetadataType metadata_type,
+                            void *outData, size_t outDataSize);
+
+#pragma GCC diagnostic pop
 } // namespace common
 } // namespace mapper
 } // namespace arm

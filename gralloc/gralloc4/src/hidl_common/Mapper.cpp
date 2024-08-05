@@ -30,10 +30,11 @@
 #include "core/format_info.h"
 #include "allocator/mali_gralloc_ion.h"
 #include "mali_gralloc_buffer.h"
-#include "mali_gralloc_log.h"
 
 #include "MapperMetadata.h"
 #include "SharedMetadata.h"
+
+#include "drmutils.h"
 
 #include <cstdio>
 
@@ -55,6 +56,148 @@ namespace common {
 buffer_handle_t getBuffer(void *buffer) {
 	return gRegisteredHandles->get(buffer);
 }
+
+#ifdef GRALLOC_MAPPER_5
+template <typename F, StandardMetadataType metadataType>
+int32_t getStandardMetadataHelper(const private_handle_t *hnd, F &&provide,
+				  StandardMetadata<metadataType>) {
+	if constexpr (metadataType == StandardMetadataType::BUFFER_ID) {
+		return provide(hnd->backing_store_id);
+	}
+	if constexpr (metadataType == StandardMetadataType::WIDTH) {
+		return provide(hnd->width);
+	}
+	if constexpr (metadataType == StandardMetadataType::HEIGHT) {
+		return provide(hnd->height);
+	}
+	if constexpr (metadataType == StandardMetadataType::LAYER_COUNT) {
+		return provide(hnd->layer_count);
+	}
+	if constexpr (metadataType == StandardMetadataType::PIXEL_FORMAT_REQUESTED) {
+		return provide(static_cast<PixelFormat>(hnd->req_format));
+	}
+	if constexpr (metadataType == StandardMetadataType::PIXEL_FORMAT_FOURCC) {
+		return provide(drm_fourcc_from_handle(hnd));
+	}
+	if constexpr (metadataType == StandardMetadataType::PIXEL_FORMAT_MODIFIER) {
+		return provide(drm_modifier_from_handle(hnd));
+	}
+	if constexpr (metadataType == StandardMetadataType::USAGE) {
+		return provide(static_cast<BufferUsage>(hnd->consumer_usage | hnd->producer_usage));
+	}
+	if constexpr (metadataType == StandardMetadataType::ALLOCATION_SIZE) {
+		uint64_t total_size = 0;
+		for (int fidx = 0; fidx < hnd->fd_count; fidx++) {
+			total_size += hnd->alloc_sizes[fidx];
+		}
+		return provide(total_size);
+	}
+	if constexpr (metadataType == StandardMetadataType::PROTECTED_CONTENT) {
+		return provide((((hnd->consumer_usage | hnd->producer_usage) &
+				static_cast<uint64_t>(BufferUsage::PROTECTED)) == 0)
+				? 0
+				: 1);
+	}
+	if constexpr (metadataType == StandardMetadataType::COMPRESSION) {
+		ExtendableType compression = android::gralloc4::Compression_None;
+		if (hnd->alloc_format & MALI_GRALLOC_INTFMT_AFBC_BASIC)
+			compression = common::Compression_AFBC;
+		return provide(compression);
+	}
+	if constexpr (metadataType == StandardMetadataType::INTERLACED) {
+		return provide(android::gralloc4::Interlaced_None);
+	}
+	if constexpr (metadataType == StandardMetadataType::CHROMA_SITING) {
+		ExtendableType siting = android::gralloc4::ChromaSiting_None;
+		int format_index = get_format_index(hnd->alloc_format & MALI_GRALLOC_INTFMT_FMT_MASK);
+		if (formats[format_index].is_yuv) siting = android::gralloc4::ChromaSiting_Unknown;
+		return provide(siting);
+	}
+	if constexpr (metadataType == StandardMetadataType::PLANE_LAYOUTS) {
+		std::vector<PlaneLayout> layouts;
+		Error err = static_cast<Error>(common::get_plane_layouts(hnd, &layouts));
+		return provide(layouts);
+	}
+	if constexpr (metadataType == StandardMetadataType::NAME) {
+		std::string name;
+		common::get_name(hnd, &name);
+		return provide(name);
+	}
+	if constexpr (metadataType == StandardMetadataType::CROP) {
+		const int num_planes = common::get_num_planes(hnd);
+		std::vector<Rect> crops(num_planes);
+		for (size_t plane_index = 0; plane_index < num_planes; ++plane_index) {
+			Rect rect = {.top = 0,
+			.left = 0,
+			.right = static_cast<int32_t>(hnd->plane_info[plane_index].alloc_width),
+			.bottom = static_cast<int32_t>(hnd->plane_info[plane_index].alloc_height)};
+			if (plane_index == 0) {
+				std::optional<Rect> crop_rect;
+				common::get_crop_rect(hnd, &crop_rect);
+				if (crop_rect.has_value()) {
+					rect = crop_rect.value();
+				} else {
+					rect = {.top = 0, .left = 0, .right = hnd->width, .bottom = hnd->height};
+				}
+			}
+			crops[plane_index] = rect;
+		}
+		return provide(crops);
+	}
+	if constexpr (metadataType == StandardMetadataType::DATASPACE) {
+		std::optional<Dataspace> dataspace;
+		common::get_dataspace(hnd, &dataspace);
+		return provide(dataspace.value_or(Dataspace::UNKNOWN));
+	}
+	if constexpr (metadataType == StandardMetadataType::BLEND_MODE) {
+		std::optional<BlendMode> blendmode;
+		common::get_blend_mode(hnd, &blendmode);
+		return provide(blendmode.value_or(BlendMode::INVALID));
+	}
+	if constexpr (metadataType == StandardMetadataType::SMPTE2086) {
+		std::optional<Smpte2086> smpte2086;
+		common::get_smpte2086(hnd, &smpte2086);
+		return provide(smpte2086);
+	}
+	if constexpr (metadataType == StandardMetadataType::CTA861_3) {
+		std::optional<Cta861_3> cta861_3;
+		common::get_cta861_3(hnd, &cta861_3);
+		return provide(cta861_3);
+	}
+	if constexpr (metadataType == StandardMetadataType::SMPTE2094_40) {
+		std::optional<std::vector<uint8_t>> smpte2094_40;
+		common::get_smpte2094_40(hnd, &smpte2094_40);
+		return provide(smpte2094_40);
+	}
+	if constexpr (metadataType == StandardMetadataType::STRIDE) {
+		std::vector<PlaneLayout> layouts;
+		Error err = static_cast<Error>(common::get_plane_layouts(hnd, &layouts));
+		uint64_t stride = 0;
+		switch (hnd->get_alloc_format()) {
+			case HAL_PIXEL_FORMAT_RAW10:
+			case HAL_PIXEL_FORMAT_RAW12:
+				stride = layouts[0].strideInBytes;
+				break;
+			default:
+				stride = (layouts[0].strideInBytes * 8) / layouts[0].sampleIncrementInBits;
+				break;
+		}
+		return provide(stride);
+	}
+	return -AIMapper_Error::AIMAPPER_ERROR_UNSUPPORTED;
+}
+
+int32_t getStandardMetadata(const private_handle_t *handle, StandardMetadataType metadata_type,
+				void *_Nonnull outData, size_t outDataSize) {
+	if (handle == nullptr) return -AIMapper_Error::AIMAPPER_ERROR_BAD_BUFFER;
+
+	auto provider = [&]<StandardMetadataType meta>(auto &&provide) -> int32_t {
+		return common::getStandardMetadataHelper(handle, provide, StandardMetadata<meta>{});
+	};
+	return android::hardware::graphics::mapper::provideStandardMetadata(metadata_type, outData,
+									    outDataSize, provider);
+}
+#endif
 
 /*
  * Translates the register buffer API into existing gralloc implementation
@@ -708,7 +851,25 @@ static BufferDump dumpBufferHelper(const private_handle_t *handle)
 	for (const auto& metadataType: standardMetadataTypes)
 	{
 		std::vector<uint8_t> metadata;
+#ifdef GRALLOC_MAPPER_4
 		Error error = get_metadata(handle, metadataType, metadata);
+#else
+		Error error;
+		auto tmp_err =
+			::arm::mapper::common::getStandardMetadata(handle,
+								   static_cast<
+								   StandardMetadataType>(
+								   metadataType.value),
+								   metadata.data(), metadata.size());
+		if (tmp_err > 0) {
+			metadata.resize(tmp_err);
+			::arm::mapper::common::getStandardMetadata(handle,
+								   static_cast<StandardMetadataType>(
+								   metadataType.value),
+								   metadata.data(), metadata.size());
+		}
+		error = static_cast<Error>(-1 * tmp_err);
+#endif
 		if (error == Error::NONE)
 		{
 			metadataDumps.push_back(MetadataDump(MetadataType(metadataType), metadata));
@@ -738,8 +899,9 @@ std::vector<BufferDump> dumpBuffers()
 {
 	std::vector<BufferDump> bufferDumps;
 	gRegisteredHandles->for_each([&bufferDumps](buffer_handle_t buffer) {
-		BufferDump bufferDump { dumpBufferHelper(static_cast<const private_handle_t *>(buffer)) };
-		bufferDumps.push_back(bufferDump);
+	    BufferDump bufferDump;
+	    auto err = dumpBuffer(buffer, bufferDump);
+	    bufferDumps.push_back(bufferDump);
 	});
 	return bufferDumps;
 }
