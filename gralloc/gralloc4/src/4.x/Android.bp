@@ -16,20 +16,15 @@
  */
 
 cc_defaults {
-    name: "arm_gralloc_version_defaults",
-    target: {
-        android: {
-            shared_libs: [
-                "android.hardware.graphics.common@1.2",
-            ],
-        },
-    },
+    name: "arm_gralloc_mapper4_defaults",
+    defaults: ["arm_gralloc_version_defaults"],
     cflags: [
         "-DLOG_TAG=\"gralloc4\"",
         "-DGRALLOC_VERSION_MAJOR=4",
         "-DHIDL_ALLOCATOR_VERSION_SCALED=400",
         "-DHIDL_MAPPER_VERSION_SCALED=400",
         "-DHIDL_COMMON_VERSION_SCALED=120",
+        "-DGRALLOC_MAPPER_4",
     ],
 }
 
@@ -37,7 +32,7 @@ cc_defaults {
     name: "arm_gralloc_api_4x_defaults",
     defaults: [
         "arm_gralloc_defaults",
-        "arm_gralloc_version_defaults",
+        "arm_gralloc_mapper4_defaults",
     ],
     compile_multilib: "both",
     relative_install_path: "hw/",
@@ -109,9 +104,6 @@ cc_library_shared {
     ],
     include_dirs: [
         "hardware/samsung_slsi-linaro/exynos/include",
-    ],
-    cflags: [
-        "-DGRALLOC_MAPPER_4",
     ],
 }
 

@@ -21,6 +21,7 @@ package {
 
 cc_defaults {
     name: "arm_gralloc_version_stablec_defaults",
+    defaults: ["arm_gralloc_version_defaults"],
     cflags: [
         "-DGRALLOC_VERSION_MAJOR=5",
         "-DHIDL_MAPPER_VERSION_SCALED=500",
@@ -46,7 +47,6 @@ cc_defaults {
         "libutils",
         "libnativewindow",
         "libgralloctypes",
-        "android.hardware.graphics.common@1.2",
     ],
     static_libs: [
         "libarect",

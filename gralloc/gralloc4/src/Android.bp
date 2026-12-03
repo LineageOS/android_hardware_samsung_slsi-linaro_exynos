@@ -15,6 +15,22 @@
  * limitations under the License.
  */
 
+/*
+ * NOTE: Despite its name, this carries no version flags;
+ * they are now defined in arm_gralloc_mapper4_defaults
+ * and arm_gralloc_version_stablec_defaults.
+ */
+cc_defaults {
+    name: "arm_gralloc_version_defaults",
+    target: {
+        android: {
+            shared_libs: [
+                "android.hardware.graphics.common@1.2",
+            ],
+        },
+    },
+}
+
 cc_library_headers {
     name: "libgralloc4_headers_exynos",
     vendor: true,
