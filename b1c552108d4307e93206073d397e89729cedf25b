@@ -16,6 +16,24 @@
       "message": "I have a work in progress chain for full gralloc upstream. I\u0027d rather hold this chain for now",
       "revId": "b1c552108d4307e93206073d397e89729cedf25b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2039b12d_221b69d1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38077
+      },
+      "writtenOn": "2026-12-04T12:57:58Z",
+      "side": 1,
+      "message": "I\u0027ve only tested stable-c with Mali driver r49p1, so it won\u0027t work with older versions unless someone adapts the code. Unfortunately, I can\u0027t do that myself",
+      "parentUuid": "e5a447ae_7bbfd7ab",
+      "revId": "b1c552108d4307e93206073d397e89729cedf25b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
