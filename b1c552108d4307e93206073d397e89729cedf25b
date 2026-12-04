@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e5a447ae_7bbfd7ab",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-04T12:45:39Z",
+      "side": 1,
+      "message": "I have a work in progress chain for full gralloc upstream. I\u0027d rather hold this chain for now",
+      "revId": "b1c552108d4307e93206073d397e89729cedf25b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
