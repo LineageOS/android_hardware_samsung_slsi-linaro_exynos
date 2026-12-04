@@ -17,6 +17,8 @@
  */
 
 #include <inttypes.h>
+#include <mutex>
+#include <unordered_map>
 #include <sync/sync.h>
 #include <hardware/gralloc1.h>
 #include "RegisteredHandlePool.h"
@@ -281,6 +283,24 @@ static Error grallocErrorToMapperError(int grallocError)
 	}
 }
 
+namespace {
+struct LockState
+{
+	/* Number of active lock() calls */
+	int count = 0;
+
+	/* Combined usage of active locks, as buffer_sync() overwrites the CPU flags per lock */
+	uint64_t usage = 0;
+};
+
+/* Never destroyed so they stay valid while the process is terminating */
+[[clang::no_destroy]] std::mutex gLockMutex;
+[[clang::no_destroy]] std::unordered_map<buffer_handle_t, LockState> gLockStates;
+
+constexpr uint64_t kCpuUsageMask = static_cast<uint64_t>(BufferUsage::CPU_READ_MASK) |
+				static_cast<uint64_t>(BufferUsage::CPU_WRITE_MASK);
+} // namespace
+
 /*
  * Locks the given buffer for the specified CPU usage.
  *
@@ -346,8 +366,23 @@ static Error lockBuffer(buffer_handle_t bufferHandle,
 	}
 
 	void* data = nullptr;
+
+	/* Held until return so the count stays consistent with the cache sync. */
+	std::lock_guard<std::mutex> g(gLockMutex);
+
+	/*
+	 * Merge with the usage of earlier locks, but only for CPU locks: a lock
+	 * without CPU usage must still be rejected by mali_gralloc_lock().
+	 */
+	uint64_t usage = cpuUsage;
+	auto it = gLockStates.find(bufferHandle);
+	if (it != gLockStates.end() && (cpuUsage & kCpuUsageMask) != 0)
+	{
+		usage |= it->second.usage;
+	}
+
 	const int gralloc_err = mali_gralloc_lock(
-					bufferHandle, cpuUsage,
+					bufferHandle, usage,
 					accessRegion.left, accessRegion.top,
 					(accessRegion.right - accessRegion.left),
 					(accessRegion.bottom - accessRegion.top),
@@ -357,6 +392,10 @@ static Error lockBuffer(buffer_handle_t bufferHandle,
 	if(Error::NONE == lock_err)
 	{
 		*outData = data;
+
+		LockState &state = gLockStates[bufferHandle];
+		++state.count;
+		state.usage = usage;
 	}
 	else
 	{
@@ -385,14 +424,22 @@ static Error unlockBuffer(buffer_handle_t bufferHandle,
 		return Error::BAD_BUFFER;
 	}
 
-#if 0
-	if (!private_handle->cpu_write && !private_handle->cpu_read)
+	std::lock_guard<std::mutex> g(gLockMutex);
+
+	auto it = gLockStates.find(bufferHandle);
+	if (it == gLockStates.end())
 	{
 		MALI_GRALLOC_LOGW("Attempt to call unlock*() on an unlocked buffer (%p)", bufferHandle);
-
-		/* TODO: handle simulatneous locks differently. May be keep a global lock count per buffer? */
+		return Error::BAD_BUFFER;
 	}
-#endif
+
+	if (it->second.count > 1)
+	{
+		/* Only the last unlock ends CPU access */
+		--it->second.count;
+		*outFenceFd = -1;
+		return Error::NONE;
+	}
 
 	const int gralloc_err = mali_gralloc_unlock(bufferHandle);
 	const Error unlock_err = grallocErrorToMapperError(gralloc_err);
@@ -400,6 +447,7 @@ static Error unlockBuffer(buffer_handle_t bufferHandle,
 	if (Error::NONE == unlock_err)
 	{
 		*outFenceFd = -1;
+		gLockStates.erase(it);
 	}
 	else
 	{
@@ -500,6 +548,11 @@ Error freeBuffer(buffer_handle_t bufferHandle)
 			MALI_GRALLOC_LOGW("munmap: %s", strerror(errno));
 		}
 		private_handle->attr_base = MAP_FAILED;
+	}
+
+	{
+		std::lock_guard<std::mutex> g(gLockMutex);
+		gLockStates.erase(bufferHandle);
 	}
 
 	const Error status = unregisterBuffer(handle);
