@@ -897,7 +897,7 @@ static int prepare_descriptor_exynos_formats(
 		case HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_FULL:
 		case HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M:
 			w = GRALLOC_ALIGN(w, 16);
-			h = GRALLOC_ALIGN(h, 16);
+			h = GRALLOC_ALIGN(h, 32);
 			fd_count = 2;
 			plane_count = setup_420_sp(w, h, fd_count, bufDescriptor->plane_info);
 			break;
