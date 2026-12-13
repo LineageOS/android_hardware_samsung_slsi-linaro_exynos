@@ -33,6 +33,42 @@
       "message": "Pick chain properly from Google gralloc instead, this commit is part of a chain of more.\n\nhttps://github.com/LineageOS/android_hardware_google_gchips/commits/a5af162965a76f5c91135bf506e986d6d9f11dfe/gralloc4/src/hidl_common/MapperMetadata.cpp",
       "revId": "e57484b093bf42fe357b53dfae68d1bfda73c30d",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7ad85f7d_e32bc00f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38969
+      },
+      "writtenOn": "2026-12-13T22:39:46Z",
+      "side": 1,
+      "message": "Will do, thanks for the heads-up.",
+      "parentUuid": "53597fb8_09193b51",
+      "revId": "e57484b093bf42fe357b53dfae68d1bfda73c30d",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6b25a92d_09227dd3",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38969
+      },
+      "writtenOn": "2026-12-13T22:39:46Z",
+      "side": 1,
+      "message": "Accidentally had two change-id hooks on my EC2 server, this commit didn\u0027t utilise AI.",
+      "parentUuid": "86eb82d2_63ea27c4",
+      "revId": "e57484b093bf42fe357b53dfae68d1bfda73c30d",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
