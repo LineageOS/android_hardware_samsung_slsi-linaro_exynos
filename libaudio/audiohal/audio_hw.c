@@ -818,7 +818,49 @@ static int get_active_capture_count(struct audio_device *adev)
     return active_count;
 }
 
-void update_call_stream(struct stream_out *out, audio_devices_t current_devices, audio_devices_t new_devices)
+/* Called with the input and device locks held. A repeated output mask
+ * alone does not guarantee that the active capture path is unchanged.
+ */
+static bool can_keep_ap_capture_locked(struct stream_out *out, struct stream_in *in,
+                                       audio_devices_t devices)
+{
+    struct audio_device *adev = out->adev;
+    device_type playback, capture;
+
+    if (devices == AUDIO_DEVICE_OUT_SPEAKER) {
+        playback = DEVICE_SPEAKER;
+        capture = DEVICE_SPEAKER_MIC;
+    } else if (devices == AUDIO_DEVICE_OUT_EARPIECE) {
+        playback = DEVICE_EARPIECE;
+        capture = DEVICE_HANDSET_MIC;
+    } else {
+        return false;
+    }
+
+    if (in->common.stream_type != ASTREAM_CAPTURE_PRIMARY ||
+        in->requested_source != AUDIO_SOURCE_VOICE_COMMUNICATION ||
+        in->common.stream_usage != AUSAGE_COMMUNICATION ||
+        !in->common.proxy_stream || in->common.stream_status != STATUS_PLAYING ||
+        in->pcm_reconfig)
+        return false;
+
+    return isAPCallMode(adev) && is_active_usage_APCall(adev->proxy) &&
+           out->common.requested_devices == devices &&
+           !isFactoryMode(adev) && !adev->incallmusic_on &&
+           adev->primary_output == out && adev->active_input == in &&
+           list_head(&adev->capture_list) == list_tail(&adev->capture_list) &&
+           adev->is_playback_path_routed && adev->is_capture_path_routed &&
+           adev->active_playback_device == playback &&
+           adev->active_capture_device == capture &&
+           adev->active_playback_ausage == AUSAGE_COMMUNICATION &&
+           adev->active_capture_ausage == AUSAGE_COMMUNICATION &&
+           adev_get_playback_ausage(adev) == AUSAGE_COMMUNICATION &&
+           adev_get_device(out, AUSAGE_PLAYBACK) == playback &&
+           adev_get_capture_device(out, AUSAGE_PLAYBACK) == capture;
+}
+
+static void update_call_stream_internal(struct stream_out *out, audio_devices_t current_devices,
+                                        audio_devices_t new_devices, bool repeated_route)
 {
     struct audio_device *adev = out->adev;
     struct listnode *node, *auxi;
@@ -889,6 +931,16 @@ void update_call_stream(struct stream_out *out, audio_devices_t current_devices,
                 ((in_node->in->common.stream_type == ASTREAM_CAPTURE_PRIMARY)
                 || (in_node->in->common.stream_type == ASTREAM_CAPTURE_CALL))) {
                 pthread_mutex_lock(lock[in_node->in->common.stream_type]);
+                if (repeated_route && !path_changed && !call_state_changed) {
+                    pthread_mutex_lock(&adev->lock);
+                    if (can_keep_ap_capture_locked(out, in_node->in, new_devices)) {
+                        ALOGD("%s: keeping capture for repeated AP %s route", __func__,
+                              new_devices == AUDIO_DEVICE_OUT_EARPIECE ? "handset" : "speaker");
+                        /* This is the only input. Keep both locks through routing. */
+                        goto route_locked;
+                    }
+                    pthread_mutex_unlock(&adev->lock);
+                }
                 /* WDMA PCM re-open for path change during call or when entering or ending call*/
                 if (((path_changed && isCallMode(adev)) ||
                     (call_state_changed && isAPCallMode(adev)) ||
@@ -907,6 +959,7 @@ void update_call_stream(struct stream_out *out, audio_devices_t current_devices,
     }
 
     pthread_mutex_lock(&adev->lock);
+route_locked:
     if ((path_changed || adev->active_playback_ausage == AUSAGE_INCALL_MUSIC) &&
         adev->voice && voice_is_call_active(adev->voice)) {
         if (!adev->voice->mute_voice)
@@ -930,6 +983,11 @@ void update_call_stream(struct stream_out *out, audio_devices_t current_devices,
         if(lock[idx] != NULL)
             pthread_mutex_unlock(lock[idx]);
     }
+}
+
+void update_call_stream(struct stream_out *out, audio_devices_t current_devices, audio_devices_t new_devices)
+{
+    update_call_stream_internal(out, current_devices, new_devices, false);
 }
 
 void update_capture_stream(struct stream_in *in, audio_devices_t current_devices, audio_devices_t new_devices)
@@ -1733,14 +1791,13 @@ static int out_set_parameters(struct audio_stream *stream, const char *kvpairs)
                   device_table[get_device_id(adev, current_devices)],
                   device_table[get_device_id(adev, requested_devices)]);
 
-            /* Assign requested device to Output Stream */
+            pthread_mutex_lock(&adev->lock);
+            /* Route selection also reads this mask under the device lock. */
             out->common.requested_devices = requested_devices;
 
             if(out->common.stream_type == ASTREAM_PLAYBACK_COMPR_OFFLOAD){
                 adev->update_offload_volume = true;
             }
-
-            pthread_mutex_lock(&adev->lock);
 
             /* Check actual routing is needed or not */
             // Check Force Routing for Alarm sound/Shutter tone or Call Routing
@@ -1786,9 +1843,13 @@ static int out_set_parameters(struct audio_stream *stream, const char *kvpairs)
 
                 pthread_mutex_lock(&adev->lock);
                 if (output_drives_call(adev, out) && isCallMode(adev)) {
+                    bool repeated_route = requested_devices == current_devices &&
+                            isAPCallMode(adev) && is_primary_output(adev, out) &&
+                            out->force == CALL_DRIVE;
                     pthread_mutex_unlock(&adev->lock);
                     pthread_mutex_unlock(&out->common.lock);
-                    update_call_stream(out, current_devices, requested_devices);
+                    update_call_stream_internal(out, current_devices, requested_devices,
+                                                repeated_route);
                     pthread_mutex_lock(&out->common.lock);
                 } else {
                     /* Do actual routing */
