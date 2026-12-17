@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d29697ab_3ebf7a1b",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-17T14:01:03Z",
+      "side": 1,
+      "message": "I\u0027m unsure about this",
+      "range": {
+        "startLine": 11,
+        "startChar": 5,
+        "endLine": 11,
+        "endChar": 27
+      },
+      "revId": "cb40c36944cf994cc5e36f1f3df7904be12809c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
