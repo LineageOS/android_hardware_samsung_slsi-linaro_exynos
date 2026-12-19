@@ -252,7 +252,7 @@ char * offload_msg_table[OFFLOAD_MSG_MAX] = {
 /**
  ** Audio log
  **/
-char * audiomode_table[AUDIO_MODE_CNT] = {
+char * audiomode_table[] = {
     [AUDIO_MODE_NORMAL]             = "normal mode",
     [AUDIO_MODE_RINGTONE]           = "ringtone mode",
     [AUDIO_MODE_IN_CALL]            = "in_call mode",
