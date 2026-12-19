@@ -32,10 +32,7 @@ cc_library_static {
     ],
     header_libs: [
         "//hardware/samsung_slsi-linaro/exynos/gralloc/gralloc3:libgralloc3_headers_exynos",
-    ],
-    include_dirs: [
-        ".",
-        "hardware/samsung_slsi-linaro/exynos/include",
+        "libexynos_headers",
     ],
     export_include_dirs: [
         ".",

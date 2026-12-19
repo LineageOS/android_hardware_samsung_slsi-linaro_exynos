@@ -34,11 +34,8 @@ cc_library_static {
         "libcutils",
     ],
     header_libs: [
+        "//hardware/samsung_slsi-linaro/exynos:libexynos_headers",
         "libgralloc4_headers_exynos",
-    ],
-    include_dirs: [
-        ".",
-        "hardware/samsung_slsi-linaro/exynos/include",
     ],
     export_include_dirs: [
         ".",
