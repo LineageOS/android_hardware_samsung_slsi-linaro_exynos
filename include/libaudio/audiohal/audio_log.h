@@ -18,14 +18,14 @@
 #define __EXYNOS_AUDIOHAL_LOG_H__
 
 
-char * audiomode_table[AUDIO_MODE_CNT] = {
+char * audiomode_table[] = {
     [AUDIO_MODE_NORMAL]             = "normal mode",
     [AUDIO_MODE_RINGTONE]           = "ringtone mode",
     [AUDIO_MODE_IN_CALL]            = "in_call mode",
     [AUDIO_MODE_IN_COMMUNICATION]   = "in_comm mode",
 };
 
-char * callmode_table[CALL_MODE_CNT] = {
+char * callmode_table[] = {
     [CALL_OFF]      = "Call Off",
     [VOICE_CALL]    = "Voice Call Mode",
     [VOLTE_CALL]    = "VoLTE Call Mode",
