@@ -8,6 +8,12 @@
 // electronic, mechanical, manual or otherwise, or disclosed
 // to third parties without the express written permission of Samsung Electronics.
 
+soong_namespace {
+    imports: [
+        "hardware/samsung_slsi-linaro/exynos",
+    ],
+}
+
 cc_library_shared {
     name: "libenn_common_utils",
     vendor: true,
